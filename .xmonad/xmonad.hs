@@ -442,6 +442,16 @@ myStartupHook = do
 main :: IO ()
 main = do
   setEnv "LD_LIBRARY_PATH" "/usr/local/lib/" True
+  -- Apps that would draw their toolkit's own file dialog ask the portal
+  -- instead, which shows yazi (~/.config/xdg-desktop-portal/portals.conf):
+  -- GTK 3 (LocalSend, ...), GTK 4, and Qt (the theme plugin is
+  -- qt5-xdgdesktopportal-platformtheme, installed by setup.sh; Qt ignores the
+  -- variable where the plugin is missing). The same three are in
+  -- ~/.config/environment.d/50-portal-file-dialogs.conf for apps that systemd
+  -- or D-Bus starts; keep them in sync.
+  setEnv "GTK_USE_PORTAL" "1" True
+  setEnv "GDK_DEBUG" "portals" True
+  setEnv "QT_QPA_PLATFORMTHEME" "xdgdesktopportal" True
   xmonad $
     docks $ withSB myStatusBar $ ewmhFullscreen . ewmh $ withNavigation2DConfig myNav2DConfig $
       def

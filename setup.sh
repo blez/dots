@@ -578,6 +578,7 @@ apt_packages=(
     libinih-dev # termfilechooser
     libsystemd-dev # termfilechooser
     scdoc # termfilechooser (man page)
+    qt5-xdgdesktopportal-platformtheme # Qt file dialogs through the portal -> yazi (QT_QPA_PLATFORMTHEME in xmonad.hs)
     python3-gi # ~/scripts/filemanager1-yazi.py ("Show in folder" -> yazi)
     python3-xlib # ~/scripts/clipboard-unstick.py (mod+shift+v)
     libpango1.0-dev
@@ -1805,7 +1806,7 @@ fi
 
 # xdg-desktop-portal-termfilechooser: the "Save as" / "Open file" dialogs of
 # portal-aware apps (Chrome, GTK apps) as yazi in an alacritty window. Picked
-# in ~/.config/xdg-desktop-portal/xmonad-portals.conf; its config and the yazi
+# in ~/.config/xdg-desktop-portal/portals.conf; its config and the yazi
 # wrapper are in ~/.config/xdg-desktop-portal-termfilechooser. Built from the
 # latest release into /usr/local.
 step "Checking termfilechooser for updates..."
