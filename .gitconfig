@@ -65,6 +65,7 @@
 [core]
 	editor = emacsclient -nw --alternate-editor= -s ~/.emacs.d/server/server
 	pager = sh -c 'command -v delta >/dev/null && exec delta || exec less -RFX'
+	sshCommand = /usr/bin/ssh
 [github]
 	user = blez
 [gitlab]
