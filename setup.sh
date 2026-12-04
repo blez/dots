@@ -1743,6 +1743,51 @@ if want_install "claude code" "$(ver claude --version)" "$claude_latest" need_la
     try "claude code" install_claude_code
 fi
 
+# Claude Code skills from Jane Street's agent_skills repo. The skill files are
+# in the dotfiles (~/.claude-personal/skills), so a new machine has them
+# without this step: it only offers what changed upstream since. An accepted
+# update rewrites tracked files (a local edit to the skill included): review
+# it with `dots diff` before committing. The repo's LICENSE.md is kept next to
+# each copy. A skill missing locally is installed without asking.
+agent_skills_repo=https://github.com/janestreet/agent_skills.git
+agent_skills=(socratic-tutor)
+agent_skills_dir="$HOME/.claude-personal/skills"
+install_agent_skill() {
+    mkdir -p "$agent_skills_dir"
+    rm -rf "${agent_skills_dir:?}/$1"
+    cp -r "$agent_skills_src/$1" "$agent_skills_dir/"
+}
+step "Checking claude skills for updates..."
+agent_skills_src="$(mktemp -d)"
+if timeout "$lookup_timeout" git clone --quiet --depth 1 "$agent_skills_repo" "$agent_skills_src" 2>/dev/null; then
+    for skill in "${agent_skills[@]}"; do
+        if [ ! -f "$agent_skills_src/$skill/SKILL.md" ]; then
+            echo "$skill skill: no longer in $agent_skills_repo, keeping the local copy" >&2
+            continue
+        fi
+        cp "$agent_skills_src/LICENSE.md" "$agent_skills_src/$skill/" 2>/dev/null || :
+        if [ ! -d "$agent_skills_dir/$skill" ]; then
+            echo "$skill skill: not installed, installing"
+        elif diff -rq "$agent_skills_src/$skill" "$agent_skills_dir/$skill" >/dev/null 2>&1; then
+            continue
+        else
+            confirm "$skill skill: the upstream copy differs from the installed one. Do you want to update?" ||
+                continue
+        fi
+        try "$skill skill" install_agent_skill "$skill"
+    done
+    for skill in "$agent_skills_src"/*/SKILL.md; do
+        [ -f "$skill" ] || continue
+        skill="${skill%/SKILL.md}"
+        skill="${skill##*/}"
+        [[ " ${agent_skills[*]} " == *" $skill "* ]] ||
+            echo "claude skills: $skill is available upstream (add it to agent_skills in setup.sh to install it)"
+    done
+else
+    echo "claude skills: could not fetch $agent_skills_repo, skipping update check" >&2
+fi
+rm -rf "$agent_skills_src"
+
 step "Checking yazi for updates..."
 yazi_current="$(ver yazi --version)"
 yazi_latest="$(latest_tag https://github.com/sxyazi/yazi.git)"
