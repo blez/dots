@@ -946,6 +946,10 @@ for plugin in zsh-users/zsh-autosuggestions Aloxaf/fzf-tab zsh-users/zsh-syntax-
     else
         git_repo_update "${plugin#*/}" "$plugin_dir"
     fi
+    # zsh's compaudit rejects completion dirs that are group-writable when the
+    # user's group has another member (plex is in it here), and umask 002 makes
+    # every clone and pull group-writable. Every run, since a pull adds dirs.
+    chmod -R go-w "$plugin_dir"
 done
 
 # picom: built from the latest release into /usr/local. The outdated distro
@@ -1028,6 +1032,12 @@ build_alacritty() {
 if want_install alacritty "$(ver alacritty --version)" "$alacritty_latest"; then
     step "Building alacritty $alacritty_latest (can take a while)..."
     try alacritty build_from_tag https://github.com/alacritty/alacritty.git "$alacritty_latest" build_alacritty
+fi
+# Same compaudit rule as the oh-my-zsh plugins above; here rather than in
+# build_alacritty so it also runs when alacritty is already current.
+zsh_functions="${ZDOTDIR:-$HOME}/.zsh_functions"
+if [ -d "$zsh_functions" ]; then
+    chmod -R go-w "$zsh_functions"
 fi
 
 # Per-machine font size: alacritty.toml imports hosts/current.toml, which points

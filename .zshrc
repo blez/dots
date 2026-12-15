@@ -137,22 +137,25 @@ alias dots-crypt="GIT_DIR=$HOME/dots GIT_WORK_TREE=$HOME git-crypt"
 alias src="source ~/.zshrc"
 alias claude-personal="CLAUDE_CONFIG_DIR=~/.claude-personal $HOME/.local/bin/claude"
 
-if [ -f ~/.ssh/agent.env ]; then
-    . ~/.ssh/agent.env >/dev/null
-    if ! kill -0 $SSH_AGENT_PID >/dev/null 2>&1; then
-        echo "Stale agent file found. Spawning a new agent."
-        eval $(ssh-agent | tee ~/.ssh/agent.env)
-        ssh-add
+# One shell at a time: at login the GUI Emacs and the Emacs daemon both run this
+# (exec-path-from-shell), and unlocked each spawned its own agent, leaving one
+# Emacs on an agent that never gets the key. 9>&- keeps the agent from holding
+# the lock; ssh-add is outside it so a passphrase prompt blocks no other shell.
+{
+    flock 9
+    if [ ! -f ~/.ssh/agent.env ]; then
+        echo "Starting ssh-agent"
+        eval $(ssh-agent 9>&- | tee ~/.ssh/agent.env)
     else
-        # Check if key is already added
-        if ! ssh-add -l >/dev/null 2>&1; then
-            echo "No keys found in agent. Adding default key."
-            ssh-add
+        . ~/.ssh/agent.env >/dev/null
+        if ! kill -0 $SSH_AGENT_PID >/dev/null 2>&1; then
+            echo "Stale agent file found. Spawning a new agent."
+            eval $(ssh-agent 9>&- | tee ~/.ssh/agent.env)
         fi
     fi
-else
-    echo "Starting ssh-agent"
-    eval $(ssh-agent | tee ~/.ssh/agent.env)
+} 9>~/.ssh/agent.lock
+if ! ssh-add -l >/dev/null 2>&1; then
+    echo "No keys found in agent. Adding default key."
     ssh-add
 fi
 
