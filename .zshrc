@@ -148,7 +148,10 @@ alias claude-personal="CLAUDE_CONFIG_DIR=~/.claude-personal $HOME/.local/bin/cla
         eval $(ssh-agent 9>&- | tee ~/.ssh/agent.env)
     else
         . ~/.ssh/agent.env >/dev/null
-        if ! kill -0 $SSH_AGENT_PID >/dev/null 2>&1; then
+        # Ask the agent itself, not its PID: after a reboot the saved PID is
+        # often some other live process. ssh-add -l exits 2 when it can't connect.
+        ssh-add -l >/dev/null 2>&1
+        if [ $? -eq 2 ]; then
             echo "Stale agent file found. Spawning a new agent."
             eval $(ssh-agent 9>&- | tee ~/.ssh/agent.env)
         fi
